@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 
 import moment from "moment";
-import FileBase from "react-file-base64";
+import FileBase from "../Shared/FileBase64/fileBase64";
 
 import {
   updateProfileDetails,

@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { useHistory } from "react-router-dom";
 
-import FileBase from "react-file-base64";
+import FileBase from "../../../../Shared/FileBase64/fileBase64";
 
 import "./shareModal.css";
 import { createPost } from "../../../../../actions/posts";
