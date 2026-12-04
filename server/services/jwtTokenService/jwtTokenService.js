@@ -11,7 +11,7 @@ export const signAccessToken = async (req) => {
     );
     return accessToken;
   } catch (error) {
-    return error.messsage || error.stack || error;
+    return error.message || error.stack || error;
   }
 };
 
@@ -24,7 +24,7 @@ export const signRefreshToken = async (req) => {
     );
     return refreshToken;
   } catch (error) {
-    return error.messsage || error.stack || error;
+    return error.message || error.stack || error;
   }
 };
 
@@ -70,7 +70,7 @@ export const verifyRefreshToken = async (req, refreshToken) => {
 
     return true;
   } catch (error) {
-    return error.messsage || error.stack || error;
+    return error.message || error.stack || error;
   }
 };
 
@@ -84,6 +84,6 @@ export const saveUserToken = async (...userToken) => {
     });
     return savedToken;
   } catch (error) {
-    return error.messsage || error.stack || error;
+    return error.message || error.stack || error;
   }
 };

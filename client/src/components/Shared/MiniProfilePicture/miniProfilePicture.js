@@ -1,6 +1,8 @@
 import React from "react";
 import { useHistory } from "react-router-dom";
 
+import CloudImage from "../CloudImage/cloudImage";
+
 const MiniProfilePictureWrapper = ({ children, handleProfile }) => {
   return (
     <div
@@ -80,8 +82,12 @@ const MiniProfilePicture = ({
 
   return (
     <MiniProfilePictureWrapper handleProfile={handleProfile}>
-      <img
+      <CloudImage
         src={getImageSrc()}
+        width={64}
+        height={64}
+        crop="fill"
+        gravity="auto"
         className="img-thumbnail rounded-circle miniPostProfilePic d-flex align-items-center justify-content-center"
         alt={getAltText()}
       />

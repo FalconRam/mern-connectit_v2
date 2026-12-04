@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useHistory } from "react-router-dom";
 
 import "./leftSection.css";
+import CloudImage from "../../Shared/CloudImage/cloudImage";
 
 const LeftSection = ({
   userProfileDetails,
@@ -70,17 +71,19 @@ const LeftSection = ({
         </div>
       ) : (
         <div className="card sticky-md-top sticky-lg-top">
-          <img
+          <CloudImage
             src={
               userProfileDetails?.profileBgWallPicture ||
               userProfileDetails?.userDetails?.profileBgWallPicture ||
               "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
             }
+            width={640}
+            lazy={false}
             className="card-img-top profileBgWall"
             alt="Bg Picture"
-          ></img>
+          />
 
-          <img
+          <CloudImage
             src={
               userProfileDetails?.profilePicture ||
               userProfileDetails?.userDetails?.profilePicture ||
@@ -88,12 +91,17 @@ const LeftSection = ({
               userProfileDetails?.userDetails?.name.charAt(0).toUpperCase() ||
               "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
             }
+            width={160}
+            height={160}
+            crop="fill"
+            gravity="auto"
+            lazy={false}
             className="img-thumbnail rounded-circle profilePic d-flex align-items-center justify-content-center"
             alt={
               userProfileDetails?.name?.charAt(0).toUpperCase() ||
               userProfileDetails?.userDetails?.name.charAt(0).toUpperCase()
             }
-          ></img>
+          />
           <div
             className="card-body pt-2 profileUser"
             onClick={() =>

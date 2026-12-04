@@ -2,6 +2,8 @@ import React from "react";
 import { useDispatch } from "react-redux";
 import { useHistory } from "react-router-dom";
 import PostDetailsModal from "../../../../Modals/PostDetailsModal/postDetailsModal";
+import CloudImage from "../../../../Shared/CloudImage/cloudImage";
+import imagePlaceholder from "../../../../../assets/image-placeholder.svg";
 
 import "./postMiddleSection.css";
 import { getCommentsWithProfilePicture } from "../../../../../actions/posts";
@@ -23,15 +25,14 @@ const PostMiddleSection = ({ post }) => {
           data-bs-target={`#exampleModalCenter${post._id}`}
           onClick={getComments}
         >
-          <img
-            src={
-              post?.selectedFile ||
-              post?.selectedFile ||
-              "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
-            }
+          <CloudImage
+            src={post?.selectedFile || imagePlaceholder}
+            srcSetWidths={[480, 800, 1200]}
+            sizes="(max-width: 768px) 100vw, 600px"
+            fallback={imagePlaceholder}
             className="card-img-top postImage"
             alt="Post Picture"
-          ></img>
+          />
         </button>
         <PostDetailsModal post={post} />
       </div>

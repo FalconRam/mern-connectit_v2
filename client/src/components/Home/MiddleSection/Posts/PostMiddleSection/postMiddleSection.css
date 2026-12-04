@@ -5,6 +5,9 @@
 .postImage {
   border-radius: 0;
   cursor: pointer;
+  /* Reserve space before the image loads (4:3), then use the image's own ratio */
+  aspect-ratio: auto 4 / 3;
+  background-color: #e9ecef;
 }
 
 .post-image-btn {

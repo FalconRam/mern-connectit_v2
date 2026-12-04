@@ -10,6 +10,7 @@ import "./postUpperSection.css";
 import PostEditModal from "../../SharePost/ShareModal/postEditModal";
 import imgURLToBase64 from "../../../../../utils/imageURLToBase64";
 import { shareOnMobile } from "react-mobile-share";
+import CloudImage from "../../../../Shared/CloudImage/cloudImage";
 
 const PostUpperSection = ({ post, profileDetails }) => {
   const dispatch = useDispatch();
@@ -59,7 +60,7 @@ const PostUpperSection = ({ post, profileDetails }) => {
           data-bs-dismiss="modal"
           onClick={handleProfile}
         >
-          <img
+          <CloudImage
             src={
               post?.profilePicture === "" ||
               profileDetails?.userDetails?.profilePicture === ""
@@ -68,9 +69,13 @@ const PostUpperSection = ({ post, profileDetails }) => {
                   profileDetails?.userDetails?.profilePicture ||
                   "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
             }
+            width={80}
+            height={80}
+            crop="fill"
+            gravity="auto"
             className="img-thumbnail rounded-circle postProfilePic d-flex align-items-center justify-content-center"
             alt={post?.name?.charAt(0).toUpperCase()}
-          ></img>
+          />
           <div>
             <h6 className="mb-0 postCreator">{post?.name}</h6>
             <p className="text-muted m-0 postCreated">

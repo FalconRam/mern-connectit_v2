@@ -1,43 +1,33 @@
-import { v2 as cloudinary } from "cloudinary";
-import dotenv from "dotenv";
+import { cloudinary, resolveFolder } from "./cloudinaryClient.js";
+import { validateImageDataUri } from "../../utils/validateImageUpload.js";
 
-dotenv.config();
+// Cap stored originals at 2048px and let Cloudinary pick the quality
+const INCOMING_TRANSFORMATION = [
+  { width: 2048, height: 2048, crop: "limit" },
+  { quality: "auto" },
+];
 
+// Uploads a base64 data-URI image to Cloudinary.
+// Throws ImageValidationError for invalid input, Error for Cloudinary failures.
 export const convertImgToCloudinaryURL = async (
   imgBase64,
   public_id,
   folderName
 ) => {
-  try {
-    let folder;
-    switch (folderName) {
-      case "Posts":
-        folder = process.env.CONNECTIT_POSTS;
-        break;
-      case "ProfilePicture":
-        folder = process.env.CONNECTIT_PROFILEPICTURE;
-        break;
-      case "BgWallPicture":
-        folder = process.env.CONNECTIT_PROFILEBGWALLPICTURE;
-        break;
-      default:
-        break;
-    }
-    // Configuration
-    cloudinary.config({
-      cloud_name: process.env.CLOUD_NAME,
-      api_key: process.env.API_KEY,
-      api_secret: process.env.API_SECERT,
-    });
+  validateImageDataUri(imgBase64);
+  const folder = resolveFolder(folderName);
 
-    // Upload
-    const cloudinaryResponse = await cloudinary.uploader.upload(imgBase64, {
-      public_id: public_id,
-      folder: folder,
-    });
-// console.log(cloudinaryResponse);
-    return cloudinaryResponse;
-  } catch (error) {
-    throw new Error(error.message);
-  }
+  // Profile / bg-wall images reuse the user id as public_id, so a re-upload must
+  // overwrite the asset and invalidate the CDN cache. Posts always get a new id.
+  const isReplaceable = folderName !== "Posts";
+
+  const cloudinaryResponse = await cloudinary.uploader.upload(imgBase64, {
+    public_id,
+    folder,
+    resource_type: "image",
+    allowed_formats: ["jpg", "png", "webp", "gif"],
+    transformation: INCOMING_TRANSFORMATION,
+    ...(isReplaceable && { overwrite: true, invalidate: true }),
+  });
+  return cloudinaryResponse;
 };

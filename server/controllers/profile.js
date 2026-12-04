@@ -5,6 +5,10 @@ import bcrypt from "bcryptjs";
 import User from "../models/user.js";
 import { convertImgToCloudinaryURL } from "../services/cloudinary/convertImgToCloudinaryURL.js";
 import {
+  ImageValidationError,
+  isImageDataUri,
+} from "../utils/validateImageUpload.js";
+import {
   createErrorResponse,
   createSuccessResponse,
 } from "../services/returnResponse/createResponse.js";
@@ -20,7 +24,7 @@ export const followingAndFollowersCount = async (req, res) => {
       followers: followers,
     });
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -38,7 +42,7 @@ export const followingProfileDetails = async (req, res) => {
       createSuccessResponse(res, 200, followingActDetails)
     );
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -56,7 +60,7 @@ export const followersProfileDetails = async (req, res) => {
       createSuccessResponse(res, 200, followerActDetails)
     );
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -72,7 +76,7 @@ export const userDetails = async (req, res) => {
       return createSuccessResponse(res, 200, { userDetails: user });
     }
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -124,7 +128,7 @@ export const updateUserPassword = async (req, res) => {
     });
     return createSuccessResponse(res, 200, {}, "Password updated Successfully");
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -134,45 +138,47 @@ export const updateUserProfilePictures = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(userId))
       return createErrorResponse(res, 404, {}, "User not Found");
-    let user = await User.findById(userId);
+    // Only fresh uploads (base64 data URIs) are sent to Cloudinary. The client
+    // also sends the current picture URLs back unchanged, those are skipped.
+    const uploads = [
+      ["profilePicture", profilePicture, "ProfilePicture"],
+      ["profileBgWallPicture", bgWallPicture, "BgWallPicture"],
+    ].filter(([, value]) => isImageDataUri(value));
 
-    let folderNamePP = "ProfilePicture";
-    let folderNameBWP = "BgWallPicture";
+    if (uploads.length === 0)
+      return createErrorResponse(res, 400, {}, "No new picture provided.");
 
-    // Promise.allSettled handles error if any one promise is falied
-    const [
-      profilePicturecloudinaryResponse,
-      profileBgWallPicturecloudinaryResponse,
-    ] = await Promise.allSettled([
-      convertImgToCloudinaryURL(profilePicture, userId, folderNamePP),
-      convertImgToCloudinaryURL(bgWallPicture, userId, folderNameBWP),
-    ]);
+    // Promise.allSettled handles error if any one promise is failed
+    const results = await Promise.allSettled(
+      uploads.map(([, value, folderName]) =>
+        convertImgToCloudinaryURL(value, userId, folderName)
+      )
+    );
 
-    if (profilePicturecloudinaryResponse.status === "rejected") {
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) {
+      if (failed.reason instanceof ImageValidationError)
+        return createErrorResponse(res, 400, {}, failed.reason.message);
+      console.error("updateUserProfilePictures failed:", failed.reason);
       return createErrorResponse(
         res,
         500,
         {},
-        profilePicturecloudinaryResponse.reason
+        "BgWall and Profile Pictures Not Updated"
       );
     }
 
-    if (profileBgWallPicturecloudinaryResponse.status === "rejected") {
-      return createErrorResponse(
-        res,
-        500,
-        {},
-        profilePicturecloudinaryResponse.reason
-      );
-    }
-
-    user.profilePicture = profilePicturecloudinaryResponse.value.secure_url;
-    user.profileBgWallPicture =
-      profileBgWallPicturecloudinaryResponse.value.secure_url;
-
-    let updatedUserDetails = await User.findByIdAndUpdate(userId, user, {
-      new: true,
+    // Update only the pictures that changed
+    const update = {};
+    uploads.forEach(([field], index) => {
+      update[field] = results[index].value.secure_url;
     });
+
+    let updatedUserDetails = await User.findByIdAndUpdate(
+      userId,
+      { $set: update },
+      { new: true }
+    );
 
     updatedUserDetails.password = undefined;
 

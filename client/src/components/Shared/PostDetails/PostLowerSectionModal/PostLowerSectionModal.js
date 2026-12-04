@@ -9,6 +9,7 @@ import "../../../Home/MiddleSection/Posts/PostLowerSection/postLowerSection.css"
 import imgURLToBase64 from "../../../../utils/imageURLToBase64";
 import { shareOnMobile } from "react-mobile-share";
 import PostSave from "../../PostSave/postSave";
+import CloudImage from "../../CloudImage/cloudImage";
 
 const PostLowerSectionModal = ({
   post,
@@ -44,7 +45,7 @@ const PostLowerSectionModal = ({
       <div className="card-body p-2">
         {/* Mini Profile Picture */}
         <div className=" d-flex align-items-center justify-content-start gap-2">
-          <img
+          <CloudImage
             src={
               post?.profilePicture === "" ||
               profileDetails?.userDetails?.profilePicture === ""
@@ -53,9 +54,13 @@ const PostLowerSectionModal = ({
                   profileDetails?.userDetails?.profilePicture ||
                   "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
             }
+            width={64}
+            height={64}
+            crop="fill"
+            gravity="auto"
             className="img-thumbnail rounded-circle miniPostProfilePic"
             alt={post?.name?.charAt(0).toUpperCase()}
-          ></img>
+          />
           <div>
             <h6 className="mb-0 postCreator">{post?.name}</h6>
             <p className="p-content mb-0 d-sm-block d-md-none">

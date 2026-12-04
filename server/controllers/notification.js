@@ -16,7 +16,7 @@ export const notificationCountController = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -43,7 +43,7 @@ export const notificationListController = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -82,7 +82,7 @@ export const notificationReadUpdateController = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef } from "react";
 
 import { useDispatch } from "react-redux";
 import { useHistory } from "react-router-dom";
@@ -19,9 +19,13 @@ const ShareModal = ({ isEditModal, setIsEditModal }) => {
   const dispatch = useDispatch();
   const history = useHistory();
 
+  // base64 of the validated (and compressed) image, "" until a valid file is picked
   const [selectedFile, setSelectedFile] = useState("");
-  const [fileSize, setFileSize] = useState(null);
-  const [fileType, setFileType] = useState("");
+  // error code from FileBase64 ("incorrectType" | "fileSizeExeed" | "noFileSelected") or ""
+  const [fileError, setFileError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  // bumping the key remounts the file input, so it no longer shows the old file name
+  const [fileInputKey, setFileInputKey] = useState(0);
 
   const title = useRef("");
   const message = useRef("");
@@ -32,58 +36,38 @@ const ShareModal = ({ isEditModal, setIsEditModal }) => {
     message.current.value = "";
     tags.current.value = "";
     setSelectedFile("");
+    setFileError("");
+    setFileInputKey((key) => key + 1);
   };
 
-  const handleSubmit = (e) => {
+  const handleFileDone = ({ base64 }) => {
+    setFileError("");
+    setSelectedFile(base64);
+  };
+
+  const handleFileError = (errorCode) => {
+    setSelectedFile("");
+    setFileError(errorCode);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!selectedFile || fileError || isSubmitting) return;
+
     let postFormData = {
       title: title.current.value,
       message: message.current.value,
       tags: tags.current.value,
       selectedFile: selectedFile,
     };
-    dispatch(createPost({ ...postFormData, name: user?.name }, history));
-    clearForm();
+    setIsSubmitting(true);
+    const isPosted = await dispatch(
+      createPost({ ...postFormData, name: user?.name }, history)
+    );
+    setIsSubmitting(false);
+    // Keep what the user typed if the post failed, so they can retry
+    if (isPosted) clearForm();
   };
-
-  const [isFileSizeExceed, setIsFileSizeExceed] = useState(false);
-
-  const [formFileError, setFormFileError] = useState({
-    noFileSelected: "",
-    fileSizeExeed: "",
-    incorrectType: "",
-  });
-
-  let fileSizeInMB = fileSize / (1024 * 1024).toFixed(2);
-  const fileSizeLimit = 20;
-
-  useEffect(() => {
-    setFormFileError({
-      noFileSelected: "",
-      fileSizeExeed: "",
-      incorrectType: "",
-    });
-
-    if (fileSizeInMB > fileSizeLimit) {
-      setFormFileError({
-        ...formFileError,
-        fileSizeExeed: fileFormErrorMessages.fileSizeExeed,
-      });
-      setIsFileSizeExceed(true);
-    }
-    if (fileSize === 0) {
-      setFormFileError({
-        ...formFileError,
-        noFileSelected: fileFormErrorMessages.noFileSelected,
-      });
-    }
-    if (fileType && !fileType.includes("image")) {
-      setFormFileError({
-        ...formFileError,
-        incorrectType: fileFormErrorMessages.incorrectType,
-      });
-    }
-  }, [fileSize, fileType]);
 
   const handlePostShareModalClose = () => {
     setIsEditModal(!isEditModal);
@@ -149,46 +133,30 @@ const ShareModal = ({ isEditModal, setIsEditModal }) => {
                   ></textarea>
                 </div>
                 {!isEditModal ? (
-                  <div
-                    className="fileBase"
-                    onChange={(e) => {
-                      setFileType(e.target.files[0].type);
-                      setFileSize(e.target.files[0].size);
-                    }}
-                  >
+                  <div className="fileBase">
                     <FileBase
-                      type="file"
+                      key={fileInputKey}
                       multiple={false}
-                      onDone={({ base64 }) => setSelectedFile(base64)}
+                      onDone={handleFileDone}
+                      onError={handleFileError}
                     />
-                    {!isFileSizeExceed && fileSizeInMB > 0
-                      ? formFileError.incorrectType === "" && (
-                          <>
-                            <p className="formInfo mt-1 mb-1">
-                              {formSuccessMessage.correctImage}
-                            </p>
-                            <PreviewImage selectedFile={selectedFile} />
-                          </>
-                        )
-                      : fileSizeInMB === 0 && (
-                          <p className="formInfo mt-1">
-                            {formSuccessMessage.maximumSize}
-                          </p>
-                        )}
-                    {formFileError && formFileError.fileSizeExeed !== "" ? (
-                      <p className="formError mt-1">
-                        {fileFormErrorMessages.fileSizeExeed}
-                      </p>
+                    {selectedFile ? (
+                      <>
+                        <p className="formInfo mt-1 mb-1">
+                          {formSuccessMessage.correctImage}
+                        </p>
+                        <PreviewImage selectedFile={selectedFile} />
+                      </>
                     ) : (
-                      fileSizeInMB === 0 && (
-                        <p className="formError mt-1">
-                          {fileFormErrorMessages.noFileSelected}
+                      !fileError && (
+                        <p className="formInfo mt-1">
+                          {formSuccessMessage.maximumSize}
                         </p>
                       )
                     )}
-                    {formFileError && formFileError.incorrectType !== "" && (
-                      <p className="formError mt-1">
-                        {fileFormErrorMessages.incorrectType}
+                    {fileError && (
+                      <p className="formError mt-1" role="alert">
+                        {fileFormErrorMessages[fileError]}
                       </p>
                     )}
                   </div>
@@ -205,12 +173,7 @@ const ShareModal = ({ isEditModal, setIsEditModal }) => {
                 Cancel
               </button>
               <button
-                disabled={
-                  formFileError.fileSizeExeed !== "" ||
-                  formFileError.incorrectType !== "" ||
-                  formFileError.noFileSelected !== "" ||
-                  fileSize === null
-                }
+                disabled={!selectedFile || fileError !== "" || isSubmitting}
                 type="button"
                 className="btn btn-outline-success btn-sm"
                 onClick={handleSubmit}

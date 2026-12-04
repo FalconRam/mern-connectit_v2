@@ -5,7 +5,11 @@
     "transform": {
       "^.+\\.jsx?$": "babel-jest"
     },
-    "testEnvironment": "jsdom"
+    "testEnvironment": "jsdom",
+    "moduleNameMapper": {
+      "\\.(css|scss|sass)$": "<rootDir>/src/__mocks__/styleMock.js",
+      "\\.(png|jpe?g|gif|svg|webp)$": "<rootDir>/src/__mocks__/fileMock.js"
+    }
   },
   "homepage": "/",
   "private": true,

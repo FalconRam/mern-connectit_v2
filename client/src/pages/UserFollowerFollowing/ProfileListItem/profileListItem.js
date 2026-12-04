@@ -6,6 +6,7 @@ import { useHistory, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
 
 import "./profileListItem.css";
+import CloudImage from "../../../components/Shared/CloudImage/cloudImage";
 import {
   sendFollowRequestAction,
   sendRemoveFollowerAction,
@@ -58,16 +59,20 @@ const ProfileListItem = ({ profile, isFollowingNavTab }) => {
           className="d-flex flex-row align-items-center gap-2 likeBtn"
           onClick={() => handleProfile(profile?._id)}
         >
-          <img
+          <CloudImage
             src={
               profile?.profilePicture === ""
                 ? profile?.name?.charAt(0).toUpperCase()
                 : (profile?.profilePicture && profile?.profilePicture) ||
                   "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
             }
+            width={80}
+            height={80}
+            crop="fill"
+            gravity="auto"
             className="img-thumbnail rounded-circle postProfilePic d-flex align-items-center justify-content-center"
             alt={profile?.name?.charAt(0).toUpperCase()}
-          ></img>
+          />
           <div>
             <h6 className="mb-0 postCreator">{profile?.name}</h6>
             <p className="text-muted m-0 postCreated">

@@ -9,6 +9,7 @@ import { LOGOUT } from "../../constants/actionTypes";
 import logo from "../../assets/logo.png";
 import more from "../../assets/more.png";
 import Chat from "../Chat/chat";
+import CloudImage from "../Shared/CloudImage/cloudImage";
 import "./navBar.css";
 import { getProfileDetails } from "../../actions/profile";
 import { getPostByUser } from "../../actions/posts";
@@ -152,12 +153,17 @@ const NavBar = () => {
               <ul className="nav d-flex align-items-center  justify-content-end nav-listItems me-2">
                 <li className="nav-item sideNavButton" onClick={handleProfile}>
                   <a className="nav-link d-flex align-items-center justify-content-center gap-2">
-                    <img
+                    <CloudImage
                       src={
                         user?.profilePicture ||
                         user?.name.charAt(0).toUpperCase() ||
                         "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
                       }
+                      width={64}
+                      height={64}
+                      crop="fill"
+                      gravity="auto"
+                      lazy={false}
                       className="img-thumbnail rounded-circle navProfilePic d-flex align-items-center justify-content-center"
                       alt={user?.name.charAt(0).toUpperCase()}
                     />

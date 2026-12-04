@@ -1,6 +1,7 @@
 import React from "react";
 
 import ShareModal from "../ShareModal/shareModal";
+import CloudImage from "../../../../Shared/CloudImage/cloudImage";
 
 import "./shareCard.css";
 
@@ -12,15 +13,20 @@ const ShareCard = ({ userProfileDetails, isProfileLoading }) => {
           <div className="card-body">
             {/* shareCardUpperPart */}
             <div className="d-flex align-items-center gap-3 mb-2">
-              <img
+              <CloudImage
                 src={
                   userProfileDetails?.profilePicture ||
                   userProfileDetails?.name.charAt(0).toUpperCase() ||
                   "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
                 }
+                width={96}
+                height={96}
+                crop="fill"
+                gravity="auto"
+                lazy={false}
                 className="img-thumbnail rounded-circle profilePic-share d-flex align-items-center justify-content-center"
                 alt={userProfileDetails?.name.charAt(0).toUpperCase()}
-              ></img>
+              />
               <div className="mb-2 w-100">
                 <button
                   type="button"

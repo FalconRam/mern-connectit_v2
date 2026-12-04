@@ -212,7 +212,10 @@ export const getPostsBySearch = (search) => async (dispatch) => {
   }
 };
 
+// Resolves to true when the post was created, false otherwise (callers use it to
+// decide whether to clear the share form).
 export const createPost = (post, history) => async (dispatch) => {
+  let isCreated = false;
   try {
     const { data } = await toast.promise(api.createPost(post), {
       pending: "Posting...",
@@ -220,6 +223,7 @@ export const createPost = (post, history) => async (dispatch) => {
       error: "Posting Unsuccessfull 🤯",
     });
     dispatch({ type: CREATE_POST, payload: data });
+    isCreated = true;
   } catch (error) {
     if (error.response && error.response.data && error.response.data.message)
       if (error.response && error.response.data && error.response.data.message)
@@ -232,6 +236,9 @@ export const createPost = (post, history) => async (dispatch) => {
     console.error(message);
     toast.error("Something went wrong!");
   }
+
+  // Nothing new to fetch when the post failed
+  if (!isCreated) return false;
 
   try {
     const { data } = await toast.promise(api.fetchPostsByFollowing(), {
@@ -249,6 +256,7 @@ export const createPost = (post, history) => async (dispatch) => {
     toast.error("Something went wrong!");
   } finally {
   }
+  return true;
 };
 
 export const updatePost = (id, post, history) => async (dispatch) => {

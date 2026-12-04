@@ -5,6 +5,7 @@ import User from "../models/user.js";
 import PostMessage, { SavedUserPosts } from "../models/postMessage.js";
 import { convertImgToCloudinaryURL } from "../services/cloudinary/convertImgToCloudinaryURL.js";
 import { deleteCloudinaryImg } from "../services/cloudinary/deleteCloudinaryImg.js";
+import { ImageValidationError } from "../utils/validateImageUpload.js";
 import {
   createErrorResponse,
   createSuccessResponse,
@@ -71,7 +72,7 @@ export const getPostsByFollowing = async (req, res) => {
 
     return createSuccessResponse(res, 200, followedPosts);
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -86,7 +87,7 @@ export const postsByUserId = async (req, res) => {
 
     return createSuccessResponse(res, 200, { userPosts });
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -118,7 +119,7 @@ export const getPosts = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -142,7 +143,7 @@ export const getPostsBySearch = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -198,7 +199,7 @@ export const getPostsById = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -264,7 +265,7 @@ export const getSavedPosts = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -325,7 +326,7 @@ export const getCommentsByPost = async (req, res) => {
     ]);
     return createSuccessResponse(res, 200, result[0]);
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -447,65 +448,71 @@ export const getRepliesByComment = async (req, res) => {
 
     return createSuccessResponse(res, 200, result[0]);
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
 export const createPost = async (req, res) => {
+  const { title, message, tags, selectedFile, name } = req.body;
+  const folderName = "Posts";
+  // Generate the id up front so the Cloudinary public_id and the Mongo _id match
+  // and the post document is only written once the image upload has succeeded.
+  const _id = new mongoose.Types.ObjectId();
+  let uploaded = false;
+
   try {
-    const { title, message, tags, selectedFile, name } = req.body;
-    const newPost = new PostMessage({
+    // Convert the Base64 Image to Cloudinary Image URL (validates the input first)
+    const cloudinaryResponse = await convertImgToCloudinaryURL(
+      selectedFile,
+      _id.toString(),
+      folderName
+    );
+    if (!cloudinaryResponse?.secure_url)
+      throw new Error("Cloudinary did not return an image URL");
+    uploaded = true;
+
+    const createdPost = await PostMessage.create({
+      _id,
       title,
       message,
       tags,
       name,
       creator: req.userId,
+      selectedFile: cloudinaryResponse.secure_url,
       createdAt: new Date().toISOString(),
     });
-    let createdPost = await newPost.save();
-
-    // Convert the Base64 Image to Cloudinary Image URL(Image uploaded in Cloudinary account)
-    let folderName = "Posts";
-    const cloudinaryResponse = await convertImgToCloudinaryURL(
-      selectedFile,
-      createdPost._id,
-      folderName
-    );
-
-    // Delete the created Post and send faliure response, if the cloudinary Image upload fails
-    if (!cloudinaryResponse.secure_url) {
-      await PostMessage.findByIdAndDelete(createdPost._id);
-      createErrorResponse(res, 500, {}, cloudinaryResponse);
-      return;
-    }
-
-    // append the Post's selectedFile as Cloudinary Image URL in createdPost object
-    createdPost.selectedFile = cloudinaryResponse.secure_url;
-
-    // update the Post's selectedFile as Cloudinary Image URL
-    createdPost = await newPost.save();
-    // createdPost = await PostMessage.findByIdAndUpdate(
-    //   createdPost._id,
-    //   createdPost,
-    //   {
-    //     new: true,
-    //   }
-    // );
 
     return createSuccessResponse(res, 201, createdPost);
   } catch (error) {
-    createErrorResponse(res, 409, {}, error.messsage || error.stack || error);
+    // The post was not saved, so remove the image that was just uploaded
+    if (uploaded) {
+      await deleteCloudinaryImg(_id.toString(), folderName).catch(() => {});
+    }
+    if (error instanceof ImageValidationError)
+      return createErrorResponse(res, 400, {}, error.message);
+
+    console.error("createPost failed:", error);
+    return createErrorResponse(res, 500, {}, "Post could not be created.");
   }
 };
 
 export const updatePost = async (req, res) => {
   const { id: _id } = req.params;
-  const post = req.body;
+  // Only these fields are editable (never creator, likes, comments, image...)
+  const { title, message, tags } = req.body;
+  const post = Object.fromEntries(
+    Object.entries({ title, message, tags }).filter(([, v]) => v !== undefined)
+  );
   try {
     const user = await User.findById(req.userId);
 
     if (!mongoose.Types.ObjectId.isValid(_id))
       return createErrorResponse(res, 404, {}, "Post not Found.");
+
+    const existingPost = await PostMessage.findById(_id);
+    if (!existingPost) return createErrorResponse(res, 404, {}, "Post not Found.");
+    if (existingPost.creator !== req.userId)
+      return createErrorResponse(res, 403, {}, "You can only edit your own posts.");
 
     const updatedPost = await PostMessage.findByIdAndUpdate(_id, post, {
       new: true,
@@ -550,7 +557,7 @@ export const updatePost = async (req, res) => {
 
     return createSuccessResponse(res, 201, updatedPostWithprofPic[0]);
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -616,7 +623,7 @@ export const addCommentByPost = async (req, res) => {
 
     return createSuccessResponse(res, 201, updatedPostWithprofPic[0]);
   } catch (error) {
-    createErrorResponse(res, 409, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 409, {}, error.message || error.stack || error);
   }
 };
 
@@ -645,7 +652,7 @@ export const addReplyToComment = async (req, res) => {
 
     return createSuccessResponse(res, 200, {});
   } catch (error) {
-    createErrorResponse(res, 409, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 409, {}, error.message || error.stack || error);
   }
 };
 
@@ -681,7 +688,7 @@ export const addReplyToReply = async (req, res) => {
 
     return createSuccessResponse(res, 200, {});
   } catch (error) {
-    createErrorResponse(res, 409, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 409, {}, error.message || error.stack || error);
   }
 };
 
@@ -751,7 +758,7 @@ export const likePost = async (req, res) => {
 
     return createSuccessResponse(res, 200, updatedPostWithprofPic[0]);
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -829,7 +836,7 @@ export const likeComentReply = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -885,7 +892,7 @@ export const savePost = async (req, res) => {
       res,
       500,
       {},
-      error.messsage || error.stack || error
+      error.message || error.stack || error
     );
   }
 };
@@ -895,6 +902,12 @@ export const deletePost = async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(_id))
       return createErrorResponse(res, 404, {}, "Post not Found.");
+
+    const existingPost = await PostMessage.findById(_id);
+    if (!existingPost) return createErrorResponse(res, 404, {}, "Post not Found.");
+    if (existingPost.creator !== req.userId)
+      return createErrorResponse(res, 403, {}, "You can only delete your own posts.");
+
     let folderName = "Posts";
     const result = await deleteCloudinaryImg(_id, folderName);
 
@@ -905,16 +918,18 @@ export const deletePost = async (req, res) => {
 
     if (result.result === "not found") {
       return createErrorResponse(res, 400, {}, "Image not Found");
-    } else {
-      return createErrorResponse(
-        res,
-        500,
-        { errorMessage: error.messsage || error.stack || error },
-        "Error occured at Cloudinary to delete Asset"
-      );
     }
+
+    console.error("deletePost: unexpected Cloudinary result:", result);
+    return createErrorResponse(
+      res,
+      500,
+      {},
+      "Error occured at Cloudinary to delete Asset"
+    );
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    console.error("deletePost failed:", error);
+    return createErrorResponse(res, 500, {}, "Post could not be deleted.");
   }
 };
 
@@ -947,7 +962,7 @@ export const deleteComment = async (req, res) => {
 
     return createSuccessResponse(res, 200, {}, "Comment Deleted");
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };
 
@@ -984,6 +999,6 @@ export const deleteReply = async (req, res) => {
 
     return createSuccessResponse(res, 200, {}, "Reply Deleted");
   } catch (error) {
-    createErrorResponse(res, 500, {}, error.messsage || error.stack || error);
+    createErrorResponse(res, 500, {}, error.message || error.stack || error);
   }
 };

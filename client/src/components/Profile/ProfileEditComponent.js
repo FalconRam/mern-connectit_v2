@@ -3,6 +3,7 @@ import { useDispatch } from "react-redux";
 
 import moment from "moment";
 import FileBase from "../Shared/FileBase64/fileBase64";
+import CloudImage from "../Shared/CloudImage/cloudImage";
 
 import {
   updateProfileDetails,
@@ -10,6 +11,7 @@ import {
   updateProfilePictures,
 } from "../../actions/profile";
 import { findChangePasswordFormErrors } from "../../errorHandling/changePassWordEH";
+import { fileFormErrorMessages } from "../../utils/localization/constans";
 
 const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
   const dispatch = useDispatch();
@@ -201,15 +203,37 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
     !editForPicture && setIsEditForPicture(!editForPicture);
   };
 
+  // Validation error for a picked picture: { bgWallPicture?: code, profilePicture?: code }
+  const [pictureErrors, setPictureErrors] = useState({});
+
+  const handlePictureDone = (field) => ({ base64 }) => {
+    setPictureErrors((errors) => ({ ...errors, [field]: "" }));
+    setPictures((current) => ({ ...current, [field]: base64 }));
+  };
+
+  const handlePictureError = (field) => (errorCode) => {
+    setPictureErrors((errors) => ({ ...errors, [field]: errorCode }));
+  };
+
   const handleProfileImage = () => {
     profileBgWallEdit && setProfileBgWallEdit(!profileBgWallEdit);
     profilePictueEdit && setProfilePictueEdit(!profilePictueEdit);
     setPictures(pictures);
-    dispatch(updateProfilePictures(id, pictures));
+
+    // Only freshly picked images (base64) are uploaded, current picture URLs are not re-sent
+    const changedPictures = Object.fromEntries(
+      Object.entries(pictures).filter(
+        ([, value]) => typeof value === "string" && value.startsWith("data:")
+      )
+    );
+    if (Object.keys(changedPictures).length > 0)
+      dispatch(updateProfilePictures(id, changedPictures));
+
     editForPicture && setIsEditForPicture(!editForPicture);
   };
 
   const handleProfileImageCancel = () => {
+    setPictureErrors({});
     setPictures(prevPictures);
     profileBgWallEdit && setProfileBgWallEdit(!profileBgWallEdit);
     profilePictueEdit && setProfilePictueEdit(!profilePictueEdit);
@@ -225,7 +249,7 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
               <div className="d-flex flex-column flex-md-row justify-content-center align-items-center gap-3">
                 {/* Profile Bg Wall Picture */}
                 <div className="imageHover">
-                  <img
+                  <CloudImage
                     src={
                       userProfileDetails?.userDetails?.profileBgWallPicture !==
                       ""
@@ -233,6 +257,8 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
                           userProfileDetails?.userDetails?.profileBgWallPicture
                         : "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
                     }
+                    width={512}
+                    lazy={false}
                     alt={userProfileDetails?.userDetails?.name
                       .charAt(0)
                       .toUpperCase()}
@@ -243,12 +269,15 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
                   {isUser && profileBgWallEdit && (
                     <div className="fileBase bgWallName">
                       <FileBase
-                        type="file"
                         multiple={false}
-                        onDone={({ base64 }) =>
-                          setPictures({ ...pictures, bgWallPicture: base64 })
-                        }
+                        onDone={handlePictureDone("bgWallPicture")}
+                        onError={handlePictureError("bgWallPicture")}
                       />
+                      {pictureErrors.bgWallPicture && (
+                        <p className="formError mt-1" role="alert">
+                          {fileFormErrorMessages[pictureErrors.bgWallPicture]}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -265,7 +294,7 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
 
                 {/* Profile Picture */}
                 <div className="imageHover">
-                  <img
+                  <CloudImage
                     src={
                       userProfileDetails?.userDetails?.profilePicture !== ""
                         ? pictures?.profilePicture ||
@@ -275,6 +304,11 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
                             .toUpperCase() ||
                           "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
                     }
+                    width={256}
+                    height={256}
+                    crop="fill"
+                    gravity="auto"
+                    lazy={false}
                     alt={userProfileDetails?.userDetails?.name
                       .charAt(0)
                       .toUpperCase()}
@@ -285,15 +319,15 @@ const ProfileEditComponent = ({ userProfileDetails, isUser, id }) => {
                   {isUser && profilePictueEdit && (
                     <div className="fileBase">
                       <FileBase
-                        type="file"
                         multiple={false}
-                        onDone={({ base64, file }) =>
-                          setPictures({
-                            ...pictures,
-                            profilePicture: base64,
-                          })
-                        }
+                        onDone={handlePictureDone("profilePicture")}
+                        onError={handlePictureError("profilePicture")}
                       />
+                      {pictureErrors.profilePicture && (
+                        <p className="formError mt-1" role="alert">
+                          {fileFormErrorMessages[pictureErrors.profilePicture]}
+                        </p>
+                      )}
                     </div>
                   )}
 

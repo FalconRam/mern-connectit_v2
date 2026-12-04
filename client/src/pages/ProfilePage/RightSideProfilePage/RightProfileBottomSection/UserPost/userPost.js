@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import ViewEditModal from "../../../../../components/Modals/ViewEditModal/viewEditModal";
 
 import "./userPost.css";
+import CloudImage from "../../../../../components/Shared/CloudImage/cloudImage";
 import PostDetailsModal from "../../../../../components/Modals/PostDetailsModal/postDetailsModal";
 import { useDispatch } from "react-redux";
 import { getCommentsWithProfilePicture } from "../../../../../actions/posts";
@@ -49,9 +50,10 @@ const UserPost = ({ post, profileDetails, isSaved = false }) => {
         }
         onClick={!isCreator ? getComments : null}
       >
-        <img
+        <CloudImage
           className="img-fluid d-block m-auto image-only"
           src={post?.selectedFile}
+          width={480}
           alt="Post Image"
           // data-bs-toggle="modal"
           // data-bs-target={`#viewEditModal${post._id}`}

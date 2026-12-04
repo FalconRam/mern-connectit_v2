@@ -3,6 +3,7 @@ import { useHistory, useLocation } from "react-router-dom";
 import moment from "moment";
 
 import "./topSectionRightProfile.css";
+import CloudImage from "../../../../components/Shared/CloudImage/cloudImage";
 
 function useQuery() {
   return new URLSearchParams(useLocation().search);
@@ -81,7 +82,7 @@ const TopSectionRightProfile = ({
             <div className="col-sm-10 col-md-9 col-lg-8 ">
               <div className="d-flex justify-content-center align-items-center gap-3">
                 {/* Profile Image */}
-                <img
+                <CloudImage
                   src={
                     profileDetails?.userDetails?.profilePicture !== ""
                       ? profileDetails?.userDetails?.profilePicture
@@ -90,6 +91,11 @@ const TopSectionRightProfile = ({
                           .toUpperCase() ||
                         "https://user-images.githubusercontent.com/194400/49531010-48dad180-f8b1-11e8-8d89-1e61320e1d82.png"
                   }
+                  width={160}
+                  height={160}
+                  crop="fill"
+                  gravity="auto"
+                  lazy={false}
                   alt={profileDetails?.userDetails?.name
                     .charAt(0)
                     .toUpperCase()}
